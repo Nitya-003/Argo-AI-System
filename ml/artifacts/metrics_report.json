@@ -1,0 +1,77 @@
+{
+  "trained_at_utc": "2026-12-23T18:58:26.961435+00:00",
+  "dataset_path": "data\\raw\\indian_ocean_argo_real.csv",
+  "split_strategy": "GroupShuffleSplit(test_size=0.2, group_by=platform_number)",
+  "total_raw_rows": 497128,
+  "clean_qc_rows": 421578,
+  "train_rows": 334129,
+  "test_rows": 87449,
+  "train_platforms": 187,
+  "test_platforms": 47,
+  "ctd_regression": {
+    "sample_count": 87449,
+    "overall": {
+      "temperature": {
+        "rmse": 0.7749,
+        "mae": 0.4596,
+        "r2": 0.987
+      },
+      "salinity": {
+        "rmse": 0.1539,
+        "mae": 0.0744,
+        "r2": 0.9139
+      }
+    },
+    "by_depth_zone": {
+      "surface_0_100_dbar": {
+        "sample_count": 7207,
+        "temperature": {
+          "rmse": 1.4581,
+          "mae": 1.0318,
+          "r2": 0.7463
+        },
+        "salinity": {
+          "rmse": 0.2781,
+          "mae": 0.18,
+          "r2": 0.9167
+        }
+      },
+      "thermocline_100_500_dbar": {
+        "sample_count": 23633,
+        "temperature": {
+          "rmse": 1.1513,
+          "mae": 0.8235,
+          "r2": 0.9079
+        },
+        "salinity": {
+          "rmse": 0.1828,
+          "mae": 0.1082,
+          "r2": 0.8935
+        }
+      },
+      "deep_500_plus_dbar": {
+        "sample_count": 56609,
+        "temperature": {
+          "rmse": 0.322,
+          "mae": 0.2348,
+          "r2": 0.9841
+        },
+        "salinity": {
+          "rmse": 0.1131,
+          "mae": 0.0469,
+          "r2": 0.8633
+        }
+      }
+    }
+  },
+  "anomaly_detection": {
+    "normal_test_samples": 87449,
+    "normal_inlier_rate": 0.9788,
+    "normal_false_positive_rate": 0.0212,
+    "normal_score_mean": 0.1665,
+    "normal_score_p05": 0.0333,
+    "qc_flagged_samples": 58573,
+    "qc_flagged_detection_rate": 0.4082,
+    "roc_auc_vs_qc_flagged": 0.7488
+  }
+}

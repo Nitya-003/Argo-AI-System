@@ -1,0 +1,37 @@
+{
+  "model_version": "1.1.0",
+  "trained_at_utc": "2026-12-23T18:58:26.961435+00:00",
+  "data_source": "IFREMER ARGO ERDDAP (Indian Ocean, 2024 multi-season observations)",
+  "ctd_model": {
+    "algorithm": "MultiOutputRegressor(HistGradientBoostingRegressor)",
+    "features": [
+      "latitude",
+      "longitude",
+      "pressure",
+      "log1p_pressure",
+      "day_of_year_sin",
+      "day_of_year_cos"
+    ],
+    "targets": [
+      "temperature",
+      "salinity"
+    ]
+  },
+  "anomaly_model": {
+    "algorithm": "Pipeline(StandardScaler, IsolationForest) with out-of-fold CTD residuals",
+    "features": [
+      "pressure",
+      "temperature",
+      "salinity",
+      "residual_temperature",
+      "residual_salinity"
+    ],
+    "contamination": 0.02
+  },
+  "limitations": [
+    "Trained on 2024 Indian Ocean observations (25S to 25N, 45E to 105E, 0-2000 dbar); predictions outside this basin or depth horizon extrapolate.",
+    "Does not model inter-annual climate shifts (e.g., El Nino / IOD anomalies) beyond seasonal day-of-year cycles.",
+    "IsolationForest flags statistical deviations relative to CTD model expectations rather than certified delayed-mode physical QC.",
+    "BGC variables (DOXY, CHLA, Nitrate) are excluded from supervised targets where sparse across core floats."
+  ]
+}
