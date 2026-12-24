@@ -1,152 +1,114 @@
-# 🚀 ARGO AI System - Quick Start Guide
+# ARGO AI SYSTEM — Quick Start Guide
 
-## ✅ What's Already Working
+Get the full-stack **ARGO AI SYSTEM** (React 19 UI + FastAPI REST API + SQLite WAL Database + scikit-learn Ocean ML) running in minutes.
 
-Your ARGO AI System is **successfully installed and running**! Here's what's working:
+---
 
-### ✅ **Dependencies Installed**
-- All Python packages are installed in virtual environment
-- Streamlit dashboard is running
-- AI/ML libraries are ready
-- Data processing tools are available
+## Option A: Run with Docker Compose (Fastest)
 
-### ✅ **System Components Ready**
-- NetCDF processor for ARGO data
-- Vector database for semantic search
-- Natural language query processing
-- Interactive visualizations
-- Data export capabilities
-
-## 🌐 **Access Your System**
-
-### **Streamlit Dashboard is Running!**
-Open your web browser and go to:
-```
-http://localhost:8501
-```
-
-You'll see the ARGO AI System dashboard with:
-- 🤖 Chat Interface for natural language queries
-- 📊 Data Explorer with interactive filters
-- 📈 Visualizations (maps, charts, profiles)
-- 📤 Export functionality
-- ⚙️ System status
-
-## 🎯 **How to Use the System**
-
-### **1. Chat Interface**
-Ask questions in natural language:
-```
-"Show me temperature profiles in the Arabian Sea"
-"Find salinity data from March 2023"
-"Compare BGC parameters in the Bay of Bengal"
-"What are the nearest ARGO floats to coordinates 15°N, 72°E?"
-```
-
-### **2. Data Explorer**
-- Use filters to explore data by ocean, date, or parameters
-- View data in tables and charts
-- Export results in multiple formats
-
-### **3. Visualizations**
-- Interactive maps showing float locations
-- Time series plots for temporal analysis
-- Depth profiles for vertical ocean structure
-- Statistical analysis and comparisons
-
-## 🔧 **Optional: Full Database Setup**
-
-For complete functionality, you can optionally install PostgreSQL:
-
-### **Install PostgreSQL (Optional)**
 ```bash
-# Using Homebrew (recommended)
-brew install postgresql
-brew services start postgresql
-
-# Create database
-createdb argo_data
+cp .env.example .env
+# In .env, set a strong JWT_SECRET_KEY if deploying beyond local development
+docker compose up -d --build
 ```
 
-### **Update Configuration**
-Edit `config.env` with your database credentials:
+Once healthy:
+- **Web Application (React + Nginx)**: `http://localhost:3000`
+- **FastAPI Backend Readiness Check**: `http://localhost:8000/api/v1/health/ready`
+- **Swagger API Docs** *(dev/test only)*: `http://localhost:8000/docs`
+
+Stop containers while preserving SQLite data volume `argo_data`:
+
 ```bash
-POSTGRES_HOST=localhost
-POSTGRES_PORT=5432
-POSTGRES_DB=argo_data
-POSTGRES_USER=your_username
-POSTGRES_PASSWORD=your_password
+docker compose down
 ```
 
-### **Run Full Demo**
+---
+
+## Option B: Run Locally (Without Docker)
+
+### 1. Prepare Python Environment & Database
+
+**Windows PowerShell:**
+```powershell
+python -m venv argo_env
+.\argo_env\Scripts\Activate.ps1
+pip install -r backend\requirements.txt
+
+# Copy environment template and initialize SQLite schema (data/argo_system.db)
+Copy-Item .env.example .env
+.\argo_env\Scripts\alembic.exe upgrade head
+```
+
+**Linux / macOS:**
 ```bash
-python demo.py
+python3 -m venv argo_env
+source argo_env/bin/activate
+pip install -r backend/requirements.txt
+
+cp .env.example .env
+alembic upgrade head
 ```
 
-## 📁 **Project Structure**
+### 2. Start the FastAPI Backend (`port 8000`)
 
-Your project is located at:
-```
-/Users/bhavya/argo-ai-system/
-├── src/                    # Source code
-├── data/                   # Data storage
-├── argo_env/              # Virtual environment
-├── demo.py                # Demo script
-├── setup.py               # Setup script
-└── README.md              # Documentation
+```powershell
+# Windows PowerShell
+.\argo_env\Scripts\uvicorn.exe backend.main:app --host 127.0.0.1 --port 8000 --reload
 ```
 
-## 🎉 **What You Can Do Right Now**
+Verify readiness: `http://127.0.0.1:8000/api/v1/health/ready` should return `{"status": "ready", "database": "connected"}`.
 
-### **1. Use the Dashboard**
-- Open http://localhost:8501 in your browser
-- Try the chat interface
-- Explore the visualizations
-- Test the data export features
+### 3. Start the React + Vite Frontend (`port 5173`)
 
-### **2. Run Demos**
+In a second terminal:
+
 ```bash
-# Data sources demo
-python demo_data_sources.py
-
-# Full system demo (requires PostgreSQL)
-python demo.py
+cd frontend
+npm install
+npm run dev
 ```
 
-### **3. Explore the Code**
-- Check out the source code in `src/` folder
-- Read the documentation in `README.md`
-- Look at the configuration in `config.env.example`
+Vite serves the frontend at **`http://localhost:5173`** and automatically proxies `/api/*` requests to `http://127.0.0.1:8000`.
 
-## 🌊 **ARGO Data Sources**
+---
 
-The system is configured to work with:
-- **ARGO Global Data Repository**: `ftp.ifremer.fr/ifremer/argo`
-- **Indian ARGO Project**: `https://incois.gov.in/OON/index.jsp`
-- **ARGO Web Interface**: `https://data-argo.ifremer.fr/argo/`
+## First-Run Walkthrough
 
-## 🚀 **Next Steps**
+1. **Opening Experience & Homepage (`/`)**:
+   - Load `http://localhost:5173/` (or `http://localhost:3000/` in Docker) to experience the sky-blue animated ocean sailboat intro transitioning into the landing page.
+   - Public metrics (`QC-Clean Training Rows`, `CTD Temp R²`) load dynamically from `GET /api/v1/ml/model-info`.
+2. **Register & Sign In (`/register`, `/login`)**:
+   - Create an account (password requires 8+ characters with uppercase, lowercase, digit, and special character).
+   - Sign-in stores rotating JWT/session credentials backed by `user_sessions` in SQLite.
+3. **Register Floats & Ingest Data (`/floats`, `/analytics`)**:
+   - Register a float in **Floats & Proximity** (`/floats`) or upload an official ARGO `.nc` file in **Profiles & NetCDF** (`/analytics`).
+   - Run Haversine proximity searches, BGC Pearson correlations, or formula-safe CSV exports.
+4. **Live Recharts AI Dashboard (`/dashboard`)**:
+   - Inspect **Observed vs. ML Predicted CTD Profiles** (`ComposedChart`), **IsolationForest Anomaly Score vs. ΔT** (`ScatterChart`), **Real-Time Vertical CTD Forecasts**, and **Depth-Zone Model Evaluation** (`BarChart`).
+5. **Natural-Language Queries & On-Demand ML (`/ai-lab`)**:
+   - Ask questions such as `"Show shallow temperature and salinity profiles in the Indian Ocean"`, inspect the generated parameterized SQL query, or test coordinate forecasts and point anomaly detection.
 
-1. **Explore the Dashboard**: Open http://localhost:8501
-2. **Try Natural Language Queries**: Ask questions about ARGO data
-3. **Install PostgreSQL** (optional): For full database functionality
-4. **Read Documentation**: Check README.md for detailed information
-5. **Customize**: Modify configuration for your specific needs
+---
 
-## 🆘 **Need Help?**
+## Verify Installation with Automated Tests
 
-- **Dashboard Issues**: Check if Streamlit is running on port 8501
-- **Database Issues**: Install PostgreSQL for full functionality
-- **Import Errors**: Make sure virtual environment is activated
-- **Configuration**: Check `config.env.example` for settings
+```powershell
+# Backend API, SQLite/Alembic, ML, and Security tests (14 tests)
+.\argo_env\Scripts\python.exe -m pytest -v tests/test_backend_api.py tests/test_ml_module.py tests/test_security.py
 
-## 🎯 **Success!**
+# Frontend React Vitest tests (12 tests) & TypeScript production build
+cd frontend
+npm test
+npm run build
+```
 
-Your ARGO AI System is **ready to use**! The system successfully:
-- ✅ Integrates with official ARGO data repositories
-- ✅ Provides AI-powered natural language interface
-- ✅ Offers interactive visualizations
-- ✅ Supports multiple data export formats
-- ✅ Focuses on Indian Ocean ARGO data
+---
 
-**Start exploring oceanographic data with AI!** 🌊🤖
+## Further Documentation
+
+- **[README.md](README.md)** — Full setup, architecture, Docker, and endpoint table
+- **[SYSTEM_OVERVIEW.md](SYSTEM_OVERVIEW.md)** — Technical architecture and normalized data flows
+- **[COMPLETE_SOLUTION_GUIDE.md](COMPLETE_SOLUTION_GUIDE.md)** — End-to-end engineering reference
+- **[GPT_SETUP_GUIDE.md](GPT_SETUP_GUIDE.md)** — Optional OpenAI LLM synthesis setup for NL queries
+- **[ml/MODEL_CARD.md](ml/MODEL_CARD.md)** — ML training dataset, evaluation metrics, and limitations

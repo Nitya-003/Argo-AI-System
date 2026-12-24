@@ -1,165 +1,70 @@
-# 🤖 GPT Integration Setup Guide
+# Optional OpenAI (GPT) Integration Setup Guide
 
-## Quick Start - Get Your OpenAI API Key
+Natural-language queries in **ARGO AI SYSTEM** work **out of the box without an API key**: [`QueryService`](backend/services/query_service.py) extracts filters deterministically, executes parameterized SQLAlchemy 2.0 queries against SQLite, and returns exact descriptive statistics (`llm_provider: "sql-analytics-engine"`).
 
-### Step 1: Create OpenAI Account
-1. 🌐 Go to [OpenAI Platform](https://platform.openai.com)
-2. 📝 Sign up or log in to your account
-3. 📧 Verify your email address
-
-### Step 2: Add Payment Method
-1. 💳 Go to [Billing](https://platform.openai.com/account/billing)
-2. 💰 Add a credit card or payment method
-3. ⚠️ **Note:** OpenAI requires payment for API access (even for free tier)
-
-### Step 3: Get API Key
-1. 🔑 Go to [API Keys](https://platform.openai.com/api-keys)
-2. ➕ Click "Create new secret key"
-3. 📋 Copy the key (starts with `sk-`)
-4. 💾 Save it securely - you won't see it again!
-
-### Step 4: Configure in ARGO AI System
-1. 🚀 Open the Phase 1 dashboard: http://localhost:8503
-2. ⚙️ Go to "Configuration" page
-3. 🔑 Paste your API key in the GPT Configuration section
-4. 💾 Click "Save API Key"
-5. 🧪 Test the integration
-
-## 💰 Pricing Information
-
-### GPT-3.5-turbo (Recommended for testing)
-- **Cost:** $0.0015 per 1K input tokens, $0.002 per 1K output tokens
-- **Example:** 1000 queries ≈ $2-5
-- **Good for:** Testing, development, moderate usage
-
-### GPT-4 (Advanced features)
-- **Cost:** $0.03 per 1K input tokens, $0.06 per 1K output tokens
-- **Example:** 1000 queries ≈ $30-60
-- **Good for:** Production, complex analysis
-
-## 🔧 Configuration Methods
-
-### Method 1: Dashboard Interface (Recommended)
-1. Open Phase 1 dashboard
-2. Go to Configuration page
-3. Use the GPT Configuration interface
-
-### Method 2: Environment File
-Edit `config.env`:
-```bash
-OPENAI_API_KEY=sk-your-key-here
-```
-
-### Method 3: Environment Variable
-```bash
-export OPENAI_API_KEY=sk-your-key-here
-```
-
-## 🧪 Testing Your Setup
-
-### Test 1: Dashboard Test
-1. Go to "LLM Providers" page
-2. Click "🧪 Test GPT Integration"
-3. Should see "✅ GPT Integration Working!"
-
-### Test 2: Chat Test
-1. Go to "Enhanced AI Chat" page
-2. Ask: "Analyze temperature trends in the Arabian Sea"
-3. Should get detailed GPT response
-
-### Test 3: Configuration Test
-1. Go to "Configuration" page
-2. Click "🧪 Test API Key"
-3. Should see "✅ API key is valid and working!"
-
-## 🚨 Troubleshooting
-
-### "API key not configured"
-- ✅ Check if API key is saved in config.env
-- ✅ Restart the dashboard after adding key
-- ✅ Verify key starts with `sk-`
-
-### "API key validation failed"
-- ✅ Check if key is correct (no extra spaces)
-- ✅ Verify account has payment method
-- ✅ Check OpenAI service status
-
-### "Rate limit exceeded"
-- ✅ Wait a few minutes and try again
-- ✅ Check your usage in OpenAI dashboard
-- ✅ Consider upgrading your plan
-
-### "Insufficient credits"
-- ✅ Add more credits to your OpenAI account
-- ✅ Check billing settings
-
-## 💡 Tips for Best Results
-
-### 1. Use GPT-3.5-turbo for Development
-- Much cheaper than GPT-4
-- Still very capable for oceanographic analysis
-- Good for testing and development
-
-### 2. Optimize Your Queries
-- Be specific about what you want
-- Include context about ARGO data
-- Ask for scientific insights
-
-### 3. Monitor Usage
-- Check OpenAI dashboard regularly
-- Set usage alerts
-- Use demo mode for heavy testing
-
-### 4. Example Queries
-```
-"Analyze temperature trends in the Arabian Sea using ARGO data"
-"Compare salinity patterns between different ocean regions"
-"What are the key oceanographic features in the Indian Ocean?"
-"Explain the thermocline structure from ARGO profiles"
-```
-
-## 🎯 What You Get with GPT Integration
-
-### Enhanced AI Chat
-- Natural language queries about ocean data
-- Scientific insights and interpretations
-- Contextual analysis of ARGO profiles
-
-### Advanced Analytics
-- Intelligent data interpretation
-- Trend analysis and predictions
-- Oceanographic expertise
-
-### Better User Experience
-- Conversational interface
-- Detailed explanations
-- Scientific context
-
-## 🔒 Security Best Practices
-
-1. **Never share your API key**
-2. **Don't commit keys to version control**
-3. **Use environment variables in production**
-4. **Monitor usage regularly**
-5. **Set up usage alerts**
-
-## 📞 Support
-
-### OpenAI Support
-- 📧 [OpenAI Help Center](https://help.openai.com)
-- 💬 [OpenAI Community](https://community.openai.com)
-
-### ARGO AI System Support
-- 🐛 Report issues in the dashboard
-- 📖 Check the documentation
-- 🔧 Use demo mode for testing
+Configuring an OpenAI API key adds optional GPT-powered natural-language summaries on top of those verified database query metrics (`llm_provider: "openai:<OPENAI_MODEL>"`).
 
 ---
 
-**Ready to get started?** 🚀
+## 1. Obtain an OpenAI API Key
 
-1. Get your API key from OpenAI
-2. Configure it in the dashboard
-3. Start asking questions about ocean data!
+1. Sign in at [platform.openai.com](https://platform.openai.com).
+2. Ensure API billing/credits are configured under **Account -> Billing**.
+3. Create a secret key under **API Keys** (starts with `sk-`).
 
-**Happy analyzing!** 🌊🤖
+---
+
+## 2. Configure Environment Variables
+
+Add your key and preferred model to `.env` or `config.env` (both are gitignored by `.gitignore` and loaded by Pydantic [`Settings`](backend/core/config.py)):
+
+```ini
+OPENAI_API_KEY=sk-your-key-here
+OPENAI_MODEL=gpt-4o-mini
+```
+
+Default settings if omitted:
+- `OPENAI_API_KEY=` (disabled; uses built-in `sql-analytics-engine`)
+- `OPENAI_MODEL=gpt-4o-mini`
+
+> **Never commit `.env` or `config.env`**, and never put `OPENAI_API_KEY` into `frontend/` environment variables (`VITE_*`)—all OpenAI calls execute strictly server-side inside FastAPI.
+
+Restart the backend (or rebuild/restart Docker Compose with `docker compose up -d`) so `Settings` picks up the updated key.
+
+---
+
+## 3. How `POST /api/v1/queries/analyze` Uses OpenAI
+
+Inside [`QueryService._synthesize_insights`](backend/services/query_service.py):
+
+1. Your question (e.g., `"Show shallow temperature and salinity profiles in the Indian Ocean"`) is parsed into structured allowlisted filters (`ocean`, `platform_number`, `min_pressure`, `max_pressure`, `parameters`).
+2. SQLAlchemy 2.0 runs the parameterized query against SQLite (`argo_profiles` JOIN `argo_cycles` JOIN `argo_floats`).
+3. Verified numerical summary statistics (`count`, `min`, `max`, `mean` temperature/salinity/pressure) are computed from the returned rows.
+4. Only when `records` is non-empty **and** `OPENAI_API_KEY` is configured (and doesn't start with `"your_"`):
+   - FastAPI calls `openai.OpenAI(api_key=...).chat.completions.create(...)` using `OPENAI_MODEL` (`max_tokens=220`, `temperature=0.2`), passing your question plus the verified database metrics.
+   - If the OpenAI call fails or times out, `QueryService` logs a warning and gracefully falls back to returning the exact `sql-analytics-engine` factual summary without breaking the endpoint.
+5. Every run is audited in SQLite's `query_logs` table and viewable via `GET /api/v1/queries/history`.
+
+---
+
+## 4. Testing in the UI (`/ai-lab`)
+
+1. Start the backend (`port 8000`) and React frontend (`port 5173` dev or `port 3000` Docker).
+2. Sign in and open **NL Query & ML** (`/ai-lab`).
+3. Submit a query:
+   - `"Show shallow temperature and salinity profiles in the Indian Ocean"`
+   - `"Find salinity between 100 dbar and 500 dbar"`
+   - `"Show oxygen and chlorophyll profiles for 2902999"`
+4. Check the insights alert badge:
+   - Shows `Insights (openai:gpt-4o-mini)` when OpenAI synthesis succeeded.
+   - Shows `Insights (sql-analytics-engine)` when running in deterministic offline/keyless mode or fallback.
+
+---
+
+## Troubleshooting
+
+| Symptom | Cause & Fix |
+|---|---|
+| Badge still shows `sql-analytics-engine` | Ensure `.env` / `config.env` is in the project root, `OPENAI_API_KEY` has no placeholder `"your_..."` prefix, and you restarted `uvicorn` / `docker compose`. Also note empty DB results return `sql-analytics-engine` immediately without spending tokens. |
+| Key works locally but not in Docker | Verify `.env` is read by `docker-compose.yml` (`OPENAI_API_KEY: ${OPENAI_API_KEY:-}`) and run `docker compose up -d`. |
+| OpenAI rate limit / quota error | `QueryService` logs a warning and automatically returns verified SQL statistics so the frontend remains responsive. |

@@ -1,241 +1,59 @@
-# ARGO AI System - Technical Overview
+# ARGO AI SYSTEM — Technical Overview
 
-## 🎯 System Summary
+## 1. System Summary
 
-The ARGO AI System is a comprehensive, AI-powered platform that democratizes access to oceanographic ARGO float data through natural language interfaces. The system successfully bridges the gap between complex oceanographic datasets and end-users by providing intuitive query capabilities, interactive visualizations, and intelligent data processing.
+**ARGO AI SYSTEM** is a decoupled full-stack oceanography intelligence platform for **Indian Ocean ARGO float telemetry**, **NetCDF (`.nc`) profile ingestion**, **natural-language SQL querying**, and **deterministic AI/ML CTD prediction and anomaly screening**.
 
-## 🏗️ Architecture Components
+The modern architecture replaces monolithic Streamlit prototypes with an independent **React 19 + TypeScript + Recharts** web client communicating over typed Axios REST services to a modular **FastAPI** backend, persisted in **WAL-enabled SQLite** via **SQLAlchemy 2.0 ORM** and **Alembic**, and paired with trained `scikit-learn` ocean models.
 
-### 1. Data Ingestion Layer
-- **NetCDF Processor**: Handles ARGO NetCDF file processing and conversion
-- **Data Sources**: Integration with official ARGO repositories
-  - ARGO Global Data Repository (ftp.ifremer.fr/ifremer/argo)
-  - Indian ARGO Project (incois.gov.in/OON/index.jsp)
-- **Data Validation**: Quality checks and data cleaning
-- **Format Conversion**: NetCDF to structured formats (Parquet, CSV)
+---
 
-### 2. Database Layer
-- **PostgreSQL**: Structured data storage for metadata and profiles
-- **Vector Database**: Semantic search using FAISS and ChromaDB
-- **Data Models**: Comprehensive schema for floats, profiles, and trajectories
-- **Indexing**: Optimized queries with spatial and temporal indexes
+## 2. Layered Architecture
 
-### 3. AI/ML Layer
-- **RAG Pipeline**: Retrieval-Augmented Generation for context-aware responses
-- **LLM Integration**: OpenAI GPT models for natural language processing
-- **SQL Translation**: Natural language to SQL query conversion
-- **Semantic Search**: Vector-based similarity search for relevant data
+### 1. Frontend Layer (`frontend/src/`)
+- **Visual System**: Cohesive sky-blue & white visual identity (`styles/theme.css`) with responsive grids, `prefers-reduced-motion` support, and route-level `React.lazy` code-splitting (`App.tsx`, `vite.config.ts`).
+- **Opening Experience & Landing (`BoatIntroOverlay.tsx`, `HomePage.tsx`)**: Smooth ocean wave, drifting clouds, and floating research sailboat animation transitioning cleanly into `/` with live public model metrics from `GET /api/v1/ml/model-info`.
+- **Authenticated Workspace**:
+  - `DashboardPage.tsx` & `DashboardMLCharts.tsx`: Recharts visualizations (`ComposedChart`, `ScatterChart`, `BarChart`) driven dynamically by `GET /api/v1/ml/dashboard-analysis`, `POST /api/v1/ml/predict`, `GET /api/v1/profiles/stats`, `GET /api/v1/auth/sessions`, and `GET /api/v1/health/ready` (with loading skeletons, empty states, and zero fabricated statistics).
+  - `FloatsPage.tsx`: Float registration, basin filtering, Haversine geodesic proximity & drift-ETA search, status updates, analyst/admin deletion, and trajectory tracking.
+  - `AnalyticsPage.tsx`: Depth profile entry/filtering, BGC Pearson correlation matrix, formula-safe CSV export, and multipart `.nc` NetCDF ingestion with job history.
+  - `AILabPage.tsx`: Natural-language ocean query runner + audit log history, multi-depth CTD forecasting, point anomaly screening, and model limitations card.
+- **API Client (`frontend/src/api/`)**: `http.ts` configures Axios with `Bearer` token injection, single-flight `401` refresh via `POST /api/v1/auth/refresh`, and `ApiError` normalization across modular domain services (`authService.ts`, `argoService.ts`, `queryService.ts`, `mlService.ts`).
 
-### 4. Application Layer
-- **Streamlit Dashboard**: Interactive web interface
-- **Chatbot Interface**: Conversational AI for data exploration
-- **Visualization Engine**: Maps, charts, and statistical plots
-- **Export System**: Multiple format support (CSV, Excel, JSON, NetCDF, ASCII)
+### 2. Backend Layer (`backend/`)
+- **Application Factory (`backend/main.py`)**: FastAPI app factory configuring `CORSMiddleware` (explicit methods/headers, no wildcards), `SecurityHeadersMiddleware`, `RateLimitMiddleware`, `RequestLoggingMiddleware`, and structured exception handlers (`backend/core/exceptions.py`) with redacted validation errors.
+- **Auth & RBAC (`backend/auth/`, `backend/services/auth_service.py`)**:
+  - Password hashing using **PBKDF2-HMAC-SHA256 (`600,000` iterations)** and 16-byte salts.
+  - Complex password validation (`>= 8` chars, upper, lower, digit, special char) on registration.
+  - Stateful JWT (`HS256` with `sub`, `jti`, `iat`, `exp`) paired with SHA-256 hashed rotating refresh tokens stored in SQLite `user_sessions` (enabling immediate `/logout` and `/logout-all` revocation).
+  - Roles: `researcher`, `analyst`, and `admin` enforced via `get_current_active_user` and `require_role(...)`.
+- **Services (`backend/services/`)**:
+  - `float_service.py`: CRUD, normalized `data_centers` lookup, geodesic distance & ETA calculations (`backend/utils/geo.py`), trajectory tracking.
+  - `profile_service.py`: Parameterized filtering, summary stats, Pearson correlation matrix (`temperature`, `salinity`, `pressure`, `doxy`, `chla`, `bbp700`, `nitrate`, `ph_in_situ_total`), CSV formula-injection neutralization (`_csv_safe`).
+  - `ingestion_service.py` & `api/v1/ingestion.py`: Enforces `MAX_UPLOAD_SIZE_BYTES` (`25 MB`), sanitizes filenames, verifies NetCDF-3/HDF5 magic bytes, parses `PLATFORM_NUMBER`, `LATITUDE`, `LONGITUDE`, `JULD`, `CYCLE_NUMBER`, `PRES`, `TEMP`, `PSAL`, and persists atomic `IngestionJob` logs.
+  - `query_service.py`: Deterministic NL filter extraction (`ocean`, `platform_number`, `min_pressure`, `max_pressure`, requested BGC/CTD parameters) executed via SQLAlchemy ORM, with optional server-side OpenAI summary synthesis and `query_logs` auditing.
 
-## 🚀 Key Features Implemented
+### 3. Database Layer (`backend/models/`, `alembic/`)
+- **Engine (`backend/db/session.py`)**: SQLite (`sqlite:///./data/argo_system.db`) configured with `PRAGMA foreign_keys=ON`, `PRAGMA journal_mode=WAL`, and `PRAGMA busy_timeout=5000`.
+- **Normalized Schema (`alembic/versions/`)**:
+  - `users` (`id`, `email`, `username`, `hashed_password`, `role`, `is_active`, timestamps)
+  - `user_sessions` (`id`, `user_id`, `jti`, `refresh_token_hash`, `ip_address`, `user_agent`, `expires_at`, `revoked_at`, `last_seen_at`)
+  - `data_centers` (`id`, `code`, `name`, `country`, `repository_url`)
+  - `argo_floats` (`id`, `platform_number`, `data_center_id`, `ocean`, `latitude`, `longitude`, `status`, ...)
+  - `ingestion_jobs` (`id`, `user_id`, `file_name`, `file_sha256`, `platform_number`, `cycles_processed`, `profiles_inserted`, `trajectories_inserted`, `status`)
+  - `argo_cycles` (`id`, `float_id`, `ingestion_job_id`, `cycle_number`, `direction`, `measured_at`, `data_mode`)
+  - `argo_profiles` (`id`, `cycle_id`, `level`, `pressure`, `temperature`, `salinity`, `doxy`, `chla`, `bbp700`, `nitrate`, `ph_in_situ_total`)
+  - `argo_trajectories` (`id`, `float_id`, `cycle_number`, `latitude`, `longitude`, `juld`)
+  - `query_logs` (`id`, `user_id`, `user_query`, `generated_sql`, `row_count`, `execution_time_ms`, `success`)
 
-### ✅ Natural Language Processing
-- Query analysis and intent recognition
-- Entity extraction (locations, parameters, time periods)
-- Context-aware conversation management
-- Follow-up question suggestions
+### 4. AI / ML Layer (`ml/`)
+- **Pipeline**: `data_fetcher.py` (IFREMER ARGO ERDDAP) -> `preprocessing.py` (QC `1/2` clean vs. QC `3/4` evaluation + cyclical day-of-year & `log1p(pressure)` features) -> `training.py` (`GroupShuffleSplit` by `platform_number` + 5-fold out-of-fold residuals) -> `evaluation.py` -> `prediction.py` (`ARGOModelPredictor`) -> `inference.py` (`MLInferenceService`).
+- **Artifacts (`ml/artifacts/`)**: `ctd_regressor.joblib` (`Temp R² = 0.9870`, `Salinity R² = 0.9139` on 87,449 unseen float test observations) and `anomaly_detector.joblib` (`ROC-AUC = 0.7488` vs. real QC `3/4` flags).
 
-### ✅ Data Processing Pipeline
-- Automated NetCDF file ingestion
-- Metadata extraction and validation
-- Profile data processing with quality flags
-- Batch processing for large datasets
+---
 
-### ✅ Multi-Database Architecture
-- PostgreSQL for structured queries
-- Vector database for semantic search
-- Optimized indexing and query performance
-- Data consistency and integrity
+## 3. Data & Security Flow
 
-### ✅ Interactive Visualizations
-- Geospatial mapping with Folium
-- Time series analysis with Plotly
-- Depth profile visualizations
-- Statistical analysis and distributions
-
-### ✅ Export Capabilities
-- Multiple format support
-- Metadata inclusion
-- Batch export functionality
-- Quality flag preservation
-
-## 📊 Data Coverage
-
-### Indian Ocean Focus
-- **Geographic Coverage**: 20°E to 120°E, 30°S to 30°N
-- **Regional Focus**: Arabian Sea, Bay of Bengal, Eastern/Western Indian Ocean
-- **Data Sources**: INCOIS, IFREMER, Global ARGO Program
-
-### Parameter Support
-- **Core Parameters**: Temperature, Salinity, Pressure
-- **BGC Parameters**: Dissolved Oxygen, Chlorophyll-a, Nitrate, pH
-- **Metadata**: Platform information, quality flags, positioning data
-
-## 🔧 Technical Implementation
-
-### Backend Technologies
-- **Python 3.8+**: Core programming language
-- **SQLAlchemy**: Database ORM and management
-- **Pandas/NumPy**: Data processing and analysis
-- **Xarray/NetCDF4**: Oceanographic data handling
-
-### AI/ML Stack
-- **OpenAI GPT-4**: Large language model integration
-- **LangChain**: LLM framework and prompt management
-- **Sentence Transformers**: Text embeddings
-- **FAISS/ChromaDB**: Vector similarity search
-
-### Frontend Technologies
-- **Streamlit**: Web application framework
-- **Plotly**: Interactive visualizations
-- **Folium**: Geospatial mapping
-- **Custom CSS**: Enhanced user interface
-
-### Database Systems
-- **PostgreSQL**: Primary relational database
-- **FAISS**: Vector similarity search
-- **ChromaDB**: Persistent vector storage
-
-## 🎯 Query Capabilities
-
-### Location-Based Queries
-```
-"Show me temperature profiles in the Arabian Sea"
-"Find data near coordinates 15°N, 72°E"
-"What floats are in the Bay of Bengal?"
-```
-
-### Parameter-Based Queries
-```
-"Show salinity data deeper than 1000m"
-"Find high oxygen concentrations"
-"Compare temperature and salinity profiles"
-```
-
-### Time-Based Queries
-```
-"Show me data from March 2023"
-"Find recent profiles from the last 6 months"
-"Compare seasonal variations"
-```
-
-### Statistical Queries
-```
-"What is the average temperature in the Indian Ocean?"
-"Show me the maximum salinity recorded"
-"Find trends in oxygen levels over time"
-```
-
-## 🔄 Data Flow
-
-1. **Ingestion**: NetCDF files → Data processor → Structured data
-2. **Storage**: Structured data → PostgreSQL + Vector database
-3. **Query**: Natural language → RAG pipeline → SQL query
-4. **Processing**: SQL query → Database → Results
-5. **Response**: Results → LLM → Natural language response
-6. **Visualization**: Results → Dashboard → Interactive plots
-7. **Export**: Results → Export system → Multiple formats
-
-## 🛡️ Quality Assurance
-
-### Data Quality
-- Quality flag validation
-- Missing data handling
-- Outlier detection
-- Uncertainty quantification
-
-### System Reliability
-- Error handling and logging
-- Graceful degradation
-- Input validation
-- Performance monitoring
-
-### User Experience
-- Intuitive interface design
-- Helpful error messages
-- Progress indicators
-- Responsive design
-
-## 📈 Performance Optimizations
-
-### Database Optimization
-- Spatial and temporal indexing
-- Query optimization
-- Connection pooling
-- Batch operations
-
-### Vector Search
-- FAISS indexing for fast similarity search
-- Embedding caching
-- Batch processing
-- Memory optimization
-
-### Frontend Performance
-- Lazy loading
-- Data pagination
-- Caching mechanisms
-- Responsive updates
-
-## 🔮 Future Extensibility
-
-### Additional Data Sources
-- BGC floats
-- Glider data
-- Buoy observations
-- Satellite data integration
-
-### Enhanced AI Capabilities
-- Multi-modal LLMs
-- Advanced reasoning
-- Predictive analytics
-- Anomaly detection
-
-### Extended Visualizations
-- 3D ocean visualizations
-- Real-time data streaming
-- Advanced statistical plots
-- Custom dashboard creation
-
-## 🎉 Success Metrics
-
-### Technical Achievements
-- ✅ Complete end-to-end pipeline
-- ✅ Multi-database architecture
-- ✅ Natural language interface
-- ✅ Interactive visualizations
-- ✅ Multiple export formats
-- ✅ Official ARGO data integration
-
-### User Experience
-- ✅ Intuitive query interface
-- ✅ Real-time responses
-- ✅ Rich visualizations
-- ✅ Export capabilities
-- ✅ Helpful suggestions
-- ✅ Error handling
-
-### Scientific Value
-- ✅ Oceanographic data accessibility
-- ✅ Quality flag preservation
-- ✅ Metadata completeness
-- ✅ Regional focus (Indian Ocean)
-- ✅ BGC parameter support
-- ✅ Temporal analysis capabilities
-
-## 🚀 Deployment Ready
-
-The ARGO AI System is now ready for deployment with:
-
-1. **Complete Codebase**: All components implemented and tested
-2. **Documentation**: Comprehensive README and technical docs
-3. **Demo Script**: Full system demonstration
-4. **Setup Automation**: Automated installation and configuration
-5. **Error Handling**: Robust error management
-6. **Scalability**: Designed for production deployment
-
-The system successfully demonstrates the feasibility of AI-powered oceanographic data exploration and provides a solid foundation for future enhancements and extensions.
+1. **Authentication**: `/register` -> `/login` issues HS256 JWT + httpOnly/JSON refresh token stored hashed in `user_sessions`; `httpClient` transparently rotates tokens on `401`.
+2. **Ingestion & Storage**: Uploaded `.nc` files pass extension, 25 MB size, and magic-byte validation, then write normalized floats, cycles, profiles, and trajectories atomically inside SQLite transactions.
+3. **Live ML Scoring**: `GET /api/v1/ml/dashboard-analysis` loads persisted SQLite `argo_profiles`, runs deterministic CTD regression + IsolationForest scoring, and returns Recharts-ready series without ever synthesizing placeholder values.

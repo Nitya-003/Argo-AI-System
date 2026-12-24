@@ -189,3 +189,13 @@ cd frontend
 npm test
 npm run build
 ```
+
+---
+
+## 6. Documentation
+
+- **[QUICK_START_GUIDE.md](QUICK_START_GUIDE.md)** — Fast local and Docker Compose startup steps & UI walkthrough
+- **[SYSTEM_OVERVIEW.md](SYSTEM_OVERVIEW.md)** — Layered architecture, SQLite normalized schema, and data/security flows
+- **[COMPLETE_SOLUTION_GUIDE.md](COMPLETE_SOLUTION_GUIDE.md)** — Full end-to-end engineering, security, ML, and testing reference
+- **[GPT_SETUP_GUIDE.md](GPT_SETUP_GUIDE.md)** — Optional OpenAI LLM synthesis configuration for `POST /api/v1/queries/analyze`
+- **[ml/MODEL_CARD.md](ml/MODEL_CARD.md)** — Oceanographic ML dataset provenance, unseen-float metrics, and documented limitations
