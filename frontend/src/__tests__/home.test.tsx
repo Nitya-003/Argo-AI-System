@@ -43,7 +43,12 @@ describe("HomePage & Animated Boat Opening Experience", () => {
       expect(screen.getByText("421,578")).toBeInTheDocument();
       expect(screen.getByText("0.9870")).toBeInTheDocument();
     });
-    expect(window.sessionStorage.getItem("argo_intro_seen")).toBe("1");
     expect(screen.getByText(/Autonomous ARGO Telemetry Meets Real Ocean AI/i)).toBeInTheDocument();
+
+    // Clicking Replay Voyage brings the animated boat opening screen back cleanly
+    await user.click(screen.getByRole("button", { name: /replay voyage/i }));
+    expect(
+      screen.getByRole("dialog", { name: /ARGO AI System Ocean Opening Experience/i }),
+    ).toBeInTheDocument();
   });
 });

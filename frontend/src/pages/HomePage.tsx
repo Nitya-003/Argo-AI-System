@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import {
   Activity,
@@ -14,8 +14,6 @@ import { Link } from "react-router-dom";
 import { mlService, ModelInfoResponse } from "../api/client";
 import { BoatIntroOverlay } from "../components/BoatIntroOverlay";
 import { useAuth } from "../context/AuthContext";
-
-const INTRO_SESSION_KEY = "argo_intro_seen";
 
 const features = [
   {
@@ -46,13 +44,7 @@ const features = [
 
 export const HomePage: React.FC = () => {
   const { isAuthenticated } = useAuth();
-  const [showIntro, setShowIntro] = useState<boolean>(() => {
-    try {
-      return window.sessionStorage.getItem(INTRO_SESSION_KEY) !== "1";
-    } catch {
-      return true;
-    }
-  });
+  const [showIntro, setShowIntro] = useState<boolean>(true);
   const [modelInfo, setModelInfo] = useState<ModelInfoResponse | null>(null);
 
   useEffect(() => {
@@ -64,14 +56,9 @@ export const HomePage: React.FC = () => {
       });
   }, []);
 
-  const handleIntroComplete = () => {
-    try {
-      window.sessionStorage.setItem(INTRO_SESSION_KEY, "1");
-    } catch {
-      // Ignore storage failures cleanly
-    }
+  const handleIntroComplete = useCallback(() => {
     setShowIntro(false);
-  };
+  }, []);
 
   const tempR2 = modelInfo?.metrics?.ctd_regression?.overall?.temperature?.r2;
   const trainRows = modelInfo?.metrics?.clean_qc_rows;

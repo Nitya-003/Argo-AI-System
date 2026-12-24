@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useRef } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 
@@ -8,6 +8,9 @@ interface BoatIntroOverlayProps {
 }
 
 export const BoatIntroOverlay: React.FC<BoatIntroOverlayProps> = ({ visible, onComplete }) => {
+  const onCompleteRef = useRef(onComplete);
+  onCompleteRef.current = onComplete;
+
   useEffect(() => {
     if (!visible) return;
     const reduced =
@@ -15,9 +18,12 @@ export const BoatIntroOverlay: React.FC<BoatIntroOverlayProps> = ({ visible, onC
       typeof window.matchMedia === "function" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    const timer = window.setTimeout(onComplete, reduced ? 900 : 3200);
+    const durationMs = reduced ? 5500 : 7500;
+    const timer = window.setTimeout(() => {
+      onCompleteRef.current();
+    }, durationMs);
     return () => window.clearTimeout(timer);
-  }, [visible, onComplete]);
+  }, [visible]);
 
   return (
     <AnimatePresence>
@@ -27,7 +33,7 @@ export const BoatIntroOverlay: React.FC<BoatIntroOverlayProps> = ({ visible, onC
           role="dialog"
           aria-label="ARGO AI System Ocean Opening Experience"
           initial={{ opacity: 1 }}
-          exit={{ opacity: 0, transition: { duration: 0.65, ease: [0.22, 1, 0.36, 1] } }}
+          exit={{ opacity: 0, transition: { duration: 0.75, ease: [0.22, 1, 0.36, 1] } }}
         >
           <div className="intro-sun-glow" aria-hidden="true" />
 
@@ -61,9 +67,9 @@ export const BoatIntroOverlay: React.FC<BoatIntroOverlayProps> = ({ visible, onC
           <motion.div
             className="intro-boat-track"
             aria-hidden="true"
-            initial={{ x: "-26vw", opacity: 0 }}
-            animate={{ x: "18vw", opacity: 1 }}
-            transition={{ duration: 3.1, ease: "easeInOut" }}
+            initial={{ x: "-34vw", opacity: 0 }}
+            animate={{ x: "26vw", opacity: 1 }}
+            transition={{ duration: 7.2, ease: "easeInOut" }}
           >
             <motion.svg
               width="124"
